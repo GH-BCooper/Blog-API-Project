@@ -4,7 +4,7 @@ import bodyParser from "body-parser";
 
 // Express App Configuration
 const app = express();
-const port = 4000;
+const port = process.env.PORT || 3000;
 
 // In-Memory Database
 let posts = [
@@ -39,9 +39,13 @@ let posts = [
 let lastId = 3;
 
 // Middleware Configuration
+app.use(express.static("public"));
+
 app.use(bodyParser.json());
 
 app.use(bodyParser.urlencoded({ extended: true }));
+
+// --- JSON API Routes ---
 
 // Fetch All Posts Route
 app.get("/posts", (req, res) => {
@@ -74,8 +78,6 @@ app.post("/posts", (req, res) => {
     author: req.body.author,
     date: new Date(),
   };
-
-  lastId = newId;
 
   posts.push(newPost);
 
@@ -122,7 +124,88 @@ app.delete("/posts/:id", (req, res) => {
   }
 });
 
+// --- Page Rendering Routes ---
+
+// Home Route
+app.get("/", (req, res) => {
+  res.render("index.ejs", {
+    posts,
+  });
+});
+
+// New Post Page Route
+app.get("/new", (req, res) => {
+  res.render("modify.ejs", {
+    heading: "New Post",
+    submit: "Create Post",
+  });
+});
+
+// Edit Post Page Route
+app.get("/edit/:id", (req, res) => {
+  const postId = parseInt(req.params.id);
+
+  const post = posts.find((p) => p.id === postId);
+
+  if (post) {
+    res.render("modify.ejs", {
+      heading: "Edit Post",
+      submit: "Update Post",
+      post,
+    });
+  } else {
+    res.status(404).json({
+      message: "Post not found",
+    });
+  }
+});
+
+// Create Post Route (used by the "New Post" form)
+app.post("/api/posts", (req, res) => {
+  const newId = (lastId += 1);
+
+  posts.push({
+    id: newId,
+    title: req.body.title,
+    content: req.body.content,
+    author: req.body.author,
+    date: new Date(),
+  });
+
+  res.redirect("/");
+});
+
+// Update Post Route (used by the "Edit Post" form)
+app.post("/api/posts/:id", (req, res) => {
+  const postId = parseInt(req.params.id);
+
+  const post = posts.find((p) => p.id === postId);
+
+  if (post) {
+    if (req.body.title) post.title = req.body.title;
+
+    if (req.body.content) post.content = req.body.content;
+
+    if (req.body.author) post.author = req.body.author;
+  }
+
+  res.redirect("/");
+});
+
+// Delete Post Route (used by the "Delete" link)
+app.get("/api/posts/delete/:id", (req, res) => {
+  const postId = parseInt(req.params.id);
+
+  const postIndex = posts.findIndex((p) => p.id === postId);
+
+  if (postIndex !== -1) {
+    posts.splice(postIndex, 1);
+  }
+
+  res.redirect("/");
+});
+
 // Server Listener
 app.listen(port, () => {
-  console.log(`API is running at http://localhost:${port}`);
+  console.log(`Blog app running on http://localhost:${port}`);
 });

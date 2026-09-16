@@ -45,7 +45,7 @@ Blog-Management-App/
 │   └── modify.ejs
 │
 ├── index.js
-├── api.js
+├── render.yaml
 ├── package.json
 └── README.md
 
@@ -54,30 +54,10 @@ Blog-Management-App/
 
 ⚙️ Application Architecture
 
-The project consists of two servers:
+The application runs as a single Express server (index.js) that both renders the
+EJS pages and exposes the CRUD JSON API from one process, listening on the port
+given by the PORT environment variable (defaults to 3000 for local development).
 
-1. Backend API Server
-
-Runs on:
-
-http://localhost:4000
-
-Responsible for:
-
-Managing blog data
-Handling CRUD operations
-Serving API endpoints
-2. Frontend Server
-
-Runs on:
-
-http://localhost:3000
-
-Responsible for:
-
-Rendering EJS pages
-Sending requests to the API server
-Displaying blog posts dynamically
 🔥 CRUD Functionalities
 Create Post
 
@@ -154,13 +134,8 @@ git clone YOUR_REPOSITORY_LINK
 cd Blog-Management-App
 3. Install Dependencies
 npm install
-4. Start the Backend API Server
-node api.js
-5. Start the Frontend Server
-
-Open another terminal and run:
-
-node index.js
+4. Start the Server
+npm start
 🌍 Open in Browser
 
 
@@ -170,3 +145,40 @@ node index.js
 Visit:
 
 http://localhost:3000
+
+---
+
+# 🌐 Hosting / Deployment
+
+The app is a single Node/Express process with **in-memory storage** — all posts
+reset whenever the process restarts, and multiple instances won't share data.
+That's fine for a demo/portfolio deployment, but don't rely on posts persisting.
+
+## Deploy to Render (recommended)
+
+1. Push this repository to GitHub.
+2. Go to [render.com](https://render.com), sign in, and click **New +** → **Blueprint**.
+3. Point it at your repo — Render detects `render.yaml` and configures the
+   service automatically (build command `npm install`, start command `npm start`).
+   - Alternatively, create the service manually as a **Web Service** with:
+     - Build Command: `npm install`
+     - Start Command: `npm start`
+4. Render assigns a `PORT` environment variable automatically; the app already
+   reads `process.env.PORT`, so no extra configuration is needed.
+5. Deploy — Render gives you a public URL (e.g. `https://blog-management-app.onrender.com`).
+
+## Deploy elsewhere (Railway, Fly.io, a VPS, etc.)
+
+Any host that runs a persistent Node process works the same way:
+
+```bash
+npm install
+npm start
+```
+
+Just make sure the platform sets a `PORT` environment variable (or set one
+yourself) — the app listens on `process.env.PORT`, falling back to `3000`
+locally.
+
+Serverless platforms (Vercel, Netlify Functions, AWS Lambda) are **not** a
+good fit here, since the in-memory post data would reset on every cold start.
